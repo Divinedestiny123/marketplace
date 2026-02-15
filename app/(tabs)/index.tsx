@@ -1,29 +1,175 @@
-// template
-import { StyleSheet, Text, View } from "react-native";
+import { useState, useMemo } from 'react';
+import { View, Text, StyleSheet, Pressable, FlatList, TextInput, Platform, Dimensions } from 'react-native';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { useTheme } from '@/context/ThemeContext';
+import { products, categories } from '@/data/mockData';
+import type { Product } from '@/data/mockData';
 
-export default function TabOneScreen() {
+const { width } = Dimensions.get('window');
+const CARD_GAP = 12;
+const HORIZONTAL_PAD = 16;
+const CARD_WIDTH = (width - HORIZONTAL_PAD * 2 - CARD_GAP) / 2;
+
+function ProductCard({ item }: { item: Product }) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Your Replit app will be here</Text>
-      <Text style={styles.text}>Please wait until we finish building it</Text>
+    <Pressable
+      style={({ pressed }) => [styles.card, { backgroundColor: colors.card, opacity: pressed ? 0.92 : 1 }]}
+      onPress={() => router.push({ pathname: '/product/[id]', params: { id: item.id } })}
+    >
+      <View style={styles.imageWrap}>
+        <Image source={{ uri: item.image }} style={styles.cardImage} contentFit="cover" transition={200} />
+        {item.isNegotiable && (
+          <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+            <Text style={styles.badgeText}>NEGOTIABLE</Text>
+          </View>
+        )}
+      </View>
+      <View style={styles.cardInfo}>
+        <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
+        <View style={styles.priceRow}>
+          <Text style={[styles.cardPrice, { color: colors.primary }]}>${item.price}</Text>
+          {item.originalPrice && (
+            <Text style={[styles.originalPrice, { color: colors.textTertiary }]}>${item.originalPrice}</Text>
+          )}
+        </View>
+        <View style={styles.distRow}>
+          <Ionicons name="location-outline" size={12} color={colors.textTertiary} />
+          <Text style={[styles.distText, { color: colors.textTertiary }]}>{item.distance}</Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+export default function HomeScreen() {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+
+  const filtered = useMemo(() => {
+    let result = products;
+    if (selectedCategory !== 'all') {
+      result = result.filter((p) => p.category === selectedCategory);
+    }
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      result = result.filter((p) => p.title.toLowerCase().includes(q));
+    }
+    return result;
+  }, [selectedCategory, search]);
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { paddingTop: insets.top + (Platform.OS === 'web' ? 67 : 8) }]}>
+        <View style={styles.headerTop}>
+          <View>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>Local Deals</Text>
+          </View>
+          <View style={styles.headerActions}>
+            <Pressable style={[styles.locationBtn, { backgroundColor: colors.primaryLight }]}>
+              <Ionicons name="location" size={14} color={colors.primary} />
+              <Text style={[styles.locationText, { color: colors.primary }]}>Location: On</Text>
+            </Pressable>
+          </View>
+        </View>
+        <View style={[styles.searchWrap, { backgroundColor: colors.inputBackground, borderColor: colors.inputBorder }]}>
+          <Ionicons name="search" size={18} color={colors.textTertiary} />
+          <TextInput
+            style={[styles.searchInput, { color: colors.text }]}
+            placeholder="Search local deals..."
+            placeholderTextColor={colors.textTertiary}
+            value={search}
+            onChangeText={setSearch}
+          />
+          {search.length > 0 && (
+            <Pressable onPress={() => setSearch('')}>
+              <Ionicons name="close-circle" size={18} color={colors.textTertiary} />
+            </Pressable>
+          )}
+        </View>
+      </View>
+
+      <FlatList
+        data={filtered}
+        numColumns={2}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.grid}
+        columnWrapperStyle={styles.columnWrapper}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <FlatList
+            horizontal
+            data={categories}
+            keyExtractor={(item) => item.id}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.catList}
+            renderItem={({ item }) => (
+              <Pressable
+                style={[
+                  styles.catChip,
+                  {
+                    backgroundColor: selectedCategory === item.id ? colors.primary : colors.inputBackground,
+                    borderColor: selectedCategory === item.id ? colors.primary : colors.border,
+                  },
+                ]}
+                onPress={() => setSelectedCategory(item.id)}
+              >
+                <Text
+                  style={[
+                    styles.catText,
+                    { color: selectedCategory === item.id ? '#FFF' : colors.text },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            )}
+          />
+        }
+        renderItem={({ item }) => <ProductCard item={item} />}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Ionicons name="search-outline" size={48} color={colors.textTertiary} />
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No items found</Text>
+          </View>
+        }
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-  },
-  text: {
-    fontSize: 16,
-    textAlign: "center",
-    paddingHorizontal: 20,
-  },
+  container: { flex: 1 },
+  header: { paddingHorizontal: HORIZONTAL_PAD, paddingBottom: 8 },
+  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  headerTitle: { fontSize: 26, fontFamily: 'Inter_700Bold', letterSpacing: -0.5 },
+  headerActions: { flexDirection: 'row', gap: 8 },
+  locationBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
+  locationText: { fontSize: 12, fontFamily: 'Inter_500Medium' },
+  searchWrap: { flexDirection: 'row', alignItems: 'center', height: 44, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, gap: 8 },
+  searchInput: { flex: 1, fontSize: 14, fontFamily: 'Inter_400Regular' },
+  catList: { paddingHorizontal: HORIZONTAL_PAD, paddingVertical: 12, gap: 8 },
+  catChip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, borderWidth: 1 },
+  catText: { fontSize: 13, fontFamily: 'Inter_500Medium' },
+  grid: { paddingHorizontal: HORIZONTAL_PAD, paddingBottom: 100 },
+  columnWrapper: { gap: CARD_GAP, marginBottom: CARD_GAP },
+  card: { width: CARD_WIDTH, borderRadius: 14, overflow: 'hidden' },
+  imageWrap: { width: '100%', aspectRatio: 1, position: 'relative' },
+  cardImage: { width: '100%', height: '100%', borderRadius: 14 },
+  badge: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  badgeText: { fontSize: 9, fontFamily: 'Inter_700Bold', color: '#FFF', letterSpacing: 0.5 },
+  cardInfo: { paddingVertical: 8 },
+  cardTitle: { fontSize: 13, fontFamily: 'Inter_500Medium', marginBottom: 2 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cardPrice: { fontSize: 15, fontFamily: 'Inter_700Bold' },
+  originalPrice: { fontSize: 12, fontFamily: 'Inter_400Regular', textDecorationLine: 'line-through' },
+  distRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3 },
+  distText: { fontSize: 11, fontFamily: 'Inter_400Regular' },
+  empty: { alignItems: 'center', justifyContent: 'center', paddingTop: 60, gap: 12 },
+  emptyText: { fontSize: 15, fontFamily: 'Inter_500Medium' },
 });
