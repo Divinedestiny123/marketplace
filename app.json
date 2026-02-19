@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "LocalMarket",
-    "slug": "local-market",
+    "name": "YourMarketplace",
+    "slug": "yourmarketplace",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "localmarket",
+    "scheme": "yourmarketplace",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
@@ -15,10 +15,10 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.localmarket"
+      "bundleIdentifier": "com.yourmarketplace.app"
     },
     "android": {
-      "package": "com.localmarket",
+      "package": "com.yourmarketplace.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
