@@ -9,6 +9,21 @@ interface User {
   location: string;
   avatar?: string;
   isSeller: boolean;
+  businessName?: string;
+  businessCategory?: string;
+  businessDescription?: string;
+}
+
+interface SignupData {
+  fullName: string;
+  email: string;
+  password: string;
+  phone: string;
+  location: string;
+  isSeller?: boolean;
+  businessName?: string;
+  businessCategory?: string;
+  businessDescription?: string;
 }
 
 interface AuthContextValue {
@@ -16,7 +31,7 @@ interface AuthContextValue {
   isLoggedIn: boolean;
   isGuest: boolean;
   login: (email: string, password: string) => Promise<boolean>;
-  signup: (data: { fullName: string; email: string; password: string; phone: string; location: string }) => Promise<boolean>;
+  signup: (data: SignupData) => Promise<boolean>;
   logout: () => void;
   browseAsGuest: () => void;
   updateUser: (updates: Partial<User>) => void;
@@ -73,14 +88,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return true;
   };
 
-  const signup = async (data: { fullName: string; email: string; password: string; phone: string; location: string }): Promise<boolean> => {
+  const signup = async (data: SignupData): Promise<boolean> => {
     const newUser: User = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       fullName: data.fullName,
       email: data.email,
       phone: data.phone,
       location: data.location,
-      isSeller: false,
+      isSeller: data.isSeller || false,
+      businessName: data.businessName,
+      businessCategory: data.businessCategory,
+      businessDescription: data.businessDescription,
     };
     const usersStr = await AsyncStorage.getItem(USERS_KEY);
     const users: User[] = usersStr ? JSON.parse(usersStr) : [];

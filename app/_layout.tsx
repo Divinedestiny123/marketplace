@@ -8,6 +8,8 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
+import { NotificationsProvider } from "@/context/NotificationsContext";
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { StatusBar } from "expo-status-bar";
 import { useTheme } from "@/context/ThemeContext";
@@ -32,6 +34,14 @@ function RootLayoutNav() {
         <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="order/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="edit-profile" options={{ animation: 'slide_from_right', presentation: 'modal' }} />
+        <Stack.Screen name="favorites" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="location-services" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="privacy-security" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="payment-methods" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="help-center" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="terms-of-service" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="privacy-policy" options={{ animation: 'slide_from_right' }} />
       </Stack>
     </>
   );
@@ -60,7 +70,11 @@ export default function RootLayout() {
           <KeyboardProvider>
             <ThemeProvider>
               <AuthProvider>
-                <RootLayoutNav />
+                <FavoritesProvider>
+                  <NotificationsProvider>
+                    <RootLayoutNav />
+                  </NotificationsProvider>
+                </FavoritesProvider>
               </AuthProvider>
             </ThemeProvider>
           </KeyboardProvider>

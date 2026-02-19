@@ -3,8 +3,10 @@ import { View, Text, StyleSheet, Pressable, TextInput, ScrollView, Alert, Platfo
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
+import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 
 export default function EditProfileScreen() {
@@ -15,6 +17,52 @@ export default function EditProfileScreen() {
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [location, setLocation] = useState(user?.location || '');
+  const [avatar, setAvatar] = useState(user?.avatar || '');
+
+  const handlePickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission Needed', 'Please allow access to your photo library to change your profile photo.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setAvatar(result.assets[0].uri);
+    }
+  };
+
+  const handleTakePhoto = async () => {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission Needed', 'Please allow camera access to take a profile photo.');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setAvatar(result.assets[0].uri);
+    }
+  };
+
+  const handleChangePhoto = () => {
+    if (Platform.OS === 'web') {
+      handlePickImage();
+      return;
+    }
+    Alert.alert('Change Photo', 'Choose a source', [
+      { text: 'Camera', onPress: handleTakePhoto },
+      { text: 'Photo Library', onPress: handlePickImage },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
 
   const handleSave = () => {
     if (!fullName.trim()) {
@@ -22,7 +70,7 @@ export default function EditProfileScreen() {
       return;
     }
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    updateUser({ fullName, email, phone, location });
+    updateUser({ fullName, email, phone, location, avatar });
     Alert.alert('Saved', 'Your profile has been updated.', [
       { text: 'OK', onPress: () => router.back() },
     ]);
@@ -48,10 +96,19 @@ export default function EditProfileScreen() {
 
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles.avatarSection}>
-            <View style={[styles.avatar, { backgroundColor: colors.primaryLight }]}>
-              <Ionicons name="person" size={40} color={colors.primary} />
-            </View>
-            <Pressable style={[styles.changePhotoBtn, { borderColor: colors.border }]}>
+            <Pressable onPress={handleChangePhoto}>
+              {avatar ? (
+                <Image source={{ uri: avatar }} style={styles.avatar} contentFit="cover" transition={200} />
+              ) : (
+                <View style={[styles.avatar, { backgroundColor: colors.primaryLight }]}>
+                  <Ionicons name="person" size={40} color={colors.primary} />
+                </View>
+              )}
+              <View style={[styles.cameraOverlay, { backgroundColor: colors.primary }]}>
+                <Ionicons name="camera" size={14} color="#FFF" />
+              </View>
+            </Pressable>
+            <Pressable style={[styles.changePhotoBtn, { borderColor: colors.border }]} onPress={handleChangePhoto}>
               <Ionicons name="camera-outline" size={16} color={colors.primary} />
               <Text style={[styles.changePhotoText, { color: colors.primary }]}>Change Photo</Text>
             </Pressable>
@@ -99,7 +156,8 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 24, paddingBottom: 40 },
   avatarSection: { alignItems: 'center', paddingVertical: 24 },
-  avatar: { width: 96, height: 96, borderRadius: 48, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
+  avatar: { width: 96, height: 96, borderRadius: 48, justifyContent: 'center', alignItems: 'center', marginBottom: 12, overflow: 'hidden' },
+  cameraOverlay: { position: 'absolute', bottom: 12, right: -4, width: 28, height: 28, borderRadius: 14, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: '#FFF' },
   changePhotoBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },
   changePhotoText: { fontSize: 13, fontFamily: 'Inter_500Medium' },
   label: { fontSize: 14, fontFamily: 'Inter_500Medium', marginBottom: 8, marginTop: 8 },

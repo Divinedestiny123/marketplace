@@ -4,15 +4,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
+import { useFavorites } from '@/context/FavoritesContext';
 import { products } from '@/data/mockData';
+import * as Haptics from 'expo-haptics';
 
 const { width } = Dimensions.get('window');
 
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const insets = useSafeAreaInsets();
   const product = products.find((p) => p.id === id);
+  const liked = id ? isFavorite(id) : false;
 
   if (!product) {
     return (
@@ -36,8 +40,16 @@ export default function ProductDetailScreen() {
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Product Details</Text>
-        <Pressable style={({ pressed }) => [styles.headerBtn, { backgroundColor: colors.card, opacity: pressed ? 0.8 : 1 }]}>
-          <Ionicons name="heart-outline" size={22} color={colors.text} />
+        <Pressable
+          style={({ pressed }) => [styles.headerBtn, { backgroundColor: colors.card, opacity: pressed ? 0.8 : 1 }]}
+          onPress={() => {
+            if (id) {
+              if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              toggleFavorite(id);
+            }
+          }}
+        >
+          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.danger : colors.text} />
         </Pressable>
       </View>
 

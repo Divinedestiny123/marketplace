@@ -5,8 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
+import { useFavorites } from '@/context/FavoritesContext';
+import { useNotifications } from '@/context/NotificationsContext';
 import { products, categories } from '@/data/mockData';
 import type { Product } from '@/data/mockData';
+import * as Haptics from 'expo-haptics';
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
@@ -15,6 +18,9 @@ const CARD_WIDTH = (width - HORIZONTAL_PAD * 2 - CARD_GAP) / 2;
 
 function ProductCard({ item }: { item: Product }) {
   const { colors } = useTheme();
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const liked = isFavorite(item.id);
+
   return (
     <Pressable
       style={({ pressed }) => [styles.card, { backgroundColor: colors.card, opacity: pressed ? 0.92 : 1 }]}
@@ -27,6 +33,15 @@ function ProductCard({ item }: { item: Product }) {
             <Text style={styles.badgeText}>NEGOTIABLE</Text>
           </View>
         )}
+        <Pressable
+          style={[styles.heartBtn, { backgroundColor: colors.card }]}
+          onPress={() => {
+            if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            toggleFavorite(item.id);
+          }}
+        >
+          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={18} color={liked ? colors.danger : colors.textTertiary} />
+        </Pressable>
       </View>
       <View style={styles.cardInfo}>
         <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
@@ -47,6 +62,7 @@ function ProductCard({ item }: { item: Product }) {
 
 export default function HomeScreen() {
   const { colors } = useTheme();
+  const { unreadCount } = useNotifications();
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -71,9 +87,16 @@ export default function HomeScreen() {
             <Text style={[styles.headerTitle, { color: colors.text }]}>Local Deals</Text>
           </View>
           <View style={styles.headerActions}>
-            <Pressable style={[styles.locationBtn, { backgroundColor: colors.primaryLight }]}>
-              <Ionicons name="location" size={14} color={colors.primary} />
-              <Text style={[styles.locationText, { color: colors.primary }]}>Location: On</Text>
+            <Pressable onPress={() => router.push('/favorites')} style={styles.headerIconBtn}>
+              <Ionicons name="heart-outline" size={22} color={colors.text} />
+            </Pressable>
+            <Pressable onPress={() => router.push('/notifications')} style={styles.headerIconBtn}>
+              <Ionicons name="notifications-outline" size={22} color={colors.text} />
+              {unreadCount > 0 && (
+                <View style={[styles.notifBadge, { backgroundColor: colors.danger }]}>
+                  <Text style={styles.notifBadgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+                </View>
+              )}
             </Pressable>
           </View>
         </View>
@@ -148,9 +171,10 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: HORIZONTAL_PAD, paddingBottom: 8 },
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   headerTitle: { fontSize: 26, fontFamily: 'Inter_700Bold', letterSpacing: -0.5 },
-  headerActions: { flexDirection: 'row', gap: 8 },
-  locationBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
-  locationText: { fontSize: 12, fontFamily: 'Inter_500Medium' },
+  headerActions: { flexDirection: 'row', gap: 4 },
+  headerIconBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center', position: 'relative' },
+  notifBadge: { position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
+  notifBadgeText: { fontSize: 9, fontFamily: 'Inter_700Bold', color: '#FFF' },
   searchWrap: { flexDirection: 'row', alignItems: 'center', height: 44, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, gap: 8 },
   searchInput: { flex: 1, fontSize: 14, fontFamily: 'Inter_400Regular' },
   catList: { paddingHorizontal: HORIZONTAL_PAD, paddingVertical: 12, gap: 8 },
@@ -163,6 +187,7 @@ const styles = StyleSheet.create({
   cardImage: { width: '100%', height: '100%', borderRadius: 14 },
   badge: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 9, fontFamily: 'Inter_700Bold', color: '#FFF', letterSpacing: 0.5 },
+  heartBtn: { position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 2, elevation: 2 },
   cardInfo: { paddingVertical: 8 },
   cardTitle: { fontSize: 13, fontFamily: 'Inter_500Medium', marginBottom: 2 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

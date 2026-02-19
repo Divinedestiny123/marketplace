@@ -2,8 +2,10 @@ import { View, Text, StyleSheet, Pressable, ScrollView, Platform, Switch, Alert 
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
+import { useNotifications } from '@/context/NotificationsContext';
 import * as Haptics from 'expo-haptics';
 
 function SettingsRow({ icon, iconPack, label, onPress, trailing, colors, danger }: { icon: string; iconPack?: string; label: string; onPress?: () => void; trailing?: React.ReactNode; colors: any; danger?: boolean }) {
@@ -26,6 +28,7 @@ function SettingsRow({ icon, iconPack, label, onPress, trailing, colors, danger 
 export default function SettingsScreen() {
   const { colors, isDark, themeMode, setThemeMode } = useTheme();
   const { user, isLoggedIn, logout, toggleSellerMode } = useAuth();
+  const { unreadCount } = useNotifications();
   const insets = useSafeAreaInsets();
 
   const handleLogout = () => {
@@ -48,19 +51,26 @@ export default function SettingsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + (Platform.OS === 'web' ? 67 : 8) }]}>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Settings</Text>
-        {isLoggedIn && (
-          <Pressable onPress={() => router.push('/edit-profile')}>
-            <Ionicons name="checkmark" size={24} color={colors.primary} />
-          </Pressable>
-        )}
+        <Pressable onPress={() => router.push('/notifications')} style={styles.bellWrap}>
+          <Ionicons name="notifications-outline" size={22} color={colors.text} />
+          {unreadCount > 0 && (
+            <View style={[styles.bellBadge, { backgroundColor: colors.danger }]}>
+              <Text style={styles.bellBadgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+            </View>
+          )}
+        </Pressable>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
         {isLoggedIn && user ? (
           <View style={styles.profileSection}>
-            <View style={[styles.profileAvatar, { backgroundColor: colors.primaryLight }]}>
-              <Ionicons name="person" size={36} color={colors.primary} />
-            </View>
+            {user.avatar ? (
+              <Image source={{ uri: user.avatar }} style={styles.profileAvatarImg} contentFit="cover" />
+            ) : (
+              <View style={[styles.profileAvatar, { backgroundColor: colors.primaryLight }]}>
+                <Ionicons name="person" size={36} color={colors.primary} />
+              </View>
+            )}
             <Text style={[styles.profileName, { color: colors.text }]}>{user.fullName}</Text>
             <Text style={[styles.profileEmail, { color: colors.textSecondary }]}>{user.email}</Text>
             <Pressable
@@ -102,10 +112,11 @@ export default function SettingsScreen() {
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Preferences</Text>
-          <SettingsRow icon="location-outline" label="Location Services" colors={colors} onPress={() => {}} />
-          <SettingsRow icon="notifications-outline" label="Notification Settings" colors={colors} onPress={() => {}} />
-          <SettingsRow icon="lock-closed-outline" label="Privacy & Security" colors={colors} onPress={() => {}} />
-          <SettingsRow icon="card-outline" label="Payment Methods" colors={colors} onPress={() => {}} />
+          <SettingsRow icon="location-outline" label="Location Services" colors={colors} onPress={() => router.push('/location-services')} />
+          <SettingsRow icon="notifications-outline" label="Notification Settings" colors={colors} onPress={() => router.push('/notifications')} />
+          <SettingsRow icon="lock-closed-outline" label="Privacy & Security" colors={colors} onPress={() => router.push('/privacy-security')} />
+          <SettingsRow icon="card-outline" label="Payment Methods" colors={colors} onPress={() => router.push('/payment-methods')} />
+          <SettingsRow icon="heart-outline" label="My Favorites" colors={colors} onPress={() => router.push('/favorites')} />
         </View>
 
         {isLoggedIn && (
@@ -132,9 +143,9 @@ export default function SettingsScreen() {
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Support</Text>
-          <SettingsRow icon="help-circle-outline" label="Help Center" colors={colors} onPress={() => {}} />
-          <SettingsRow icon="document-text-outline" label="Terms of Service" colors={colors} onPress={() => {}} />
-          <SettingsRow icon="shield-checkmark-outline" label="Privacy Policy" colors={colors} onPress={() => {}} />
+          <SettingsRow icon="help-circle-outline" label="Help Center" colors={colors} onPress={() => router.push('/help-center')} />
+          <SettingsRow icon="document-text-outline" label="Terms of Service" colors={colors} onPress={() => router.push('/terms-of-service')} />
+          <SettingsRow icon="shield-checkmark-outline" label="Privacy Policy" colors={colors} onPress={() => router.push('/privacy-policy')} />
         </View>
 
         {isLoggedIn && (
@@ -153,8 +164,12 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 },
   headerTitle: { fontSize: 26, fontFamily: 'Inter_700Bold', letterSpacing: -0.5 },
+  bellWrap: { position: 'relative', width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
+  bellBadge: { position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
+  bellBadgeText: { fontSize: 9, fontFamily: 'Inter_700Bold', color: '#FFF' },
   profileSection: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16 },
   profileAvatar: { width: 80, height: 80, borderRadius: 40, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
+  profileAvatarImg: { width: 80, height: 80, borderRadius: 40, marginBottom: 12 },
   profileName: { fontSize: 20, fontFamily: 'Inter_700Bold', marginBottom: 4 },
   profileEmail: { fontSize: 13, fontFamily: 'Inter_400Regular', marginBottom: 14 },
   editProfileBtn: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 10, borderWidth: 1 },
